@@ -52,7 +52,13 @@ function resetRateIfNewDay() {
 
 function resolveApiKey(env) {
   if (!env || typeof env !== "object") return "";
-  return String(env.GEMINI_API_KEY || env.gemini_api_key || "").trim();
+  return String(
+    env.ipas_netzero_jr ||
+    env.IPAS_NETZERO_JR ||
+    env.GEMINI_API_KEY ||
+    env.gemini_api_key ||
+    ""
+  ).trim();
 }
 
 function isAllowedHostUrl(rawUrl, reqUrl, env) {
