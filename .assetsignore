@@ -1,6 +1,13 @@
-worker.js
+.git
+.github
+.gitignore
+.assetsignore
+.DS_Store
 wrangler.jsonc
-scripts/
 README.md
+CHANGELOG.md
 firestore.rules
-.git/
+standalone.html
+node_modules
+worker.js
+scripts
