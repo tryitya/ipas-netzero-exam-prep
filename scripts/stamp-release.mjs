@@ -41,6 +41,7 @@ const candidateAssets = [
   "config.js",
   "data/questions.js",
   "data/study_guide.js",
+  "data/handbook.js",
   "services/questionGenerator.js",
   "services/dataService.js",
   "app.js"

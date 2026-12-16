@@ -5498,3 +5498,268 @@ details.bank-backup-details summary::-webkit-details-marker { display: none; }
 .variant-opt-btn:hover { border-color: var(--brand-2); }
 .variant-opt-btn.v-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); font-weight: 700; }
 .variant-opt-btn.v-err { background: var(--err-bg); border-color: var(--err-border); color: var(--err); }
+
+/* ==================== ZERO-FOUNDATION HANDBOOK (0 基礎白話講義) ==================== */
+.hb-hero {
+  background: linear-gradient(135deg, var(--surface-tint) 0%, var(--surface) 100%);
+  border: 1.5px solid var(--brand-soft-border, var(--border));
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.hb-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.hb-kicker {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brand-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+.hb-hero h3 {
+  margin: 0 0 6px;
+  font-size: 21px;
+  color: var(--ink);
+}
+.hb-hero-sub {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+  line-height: 1.65;
+}
+.hb-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.hb-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.hb-stat-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
+}
+.hb-stat-lbl {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.hb-stat-val {
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 700;
+  margin-top: 2px;
+}
+.hb-disclaimer {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--ink-3);
+  line-height: 1.55;
+}
+.hb-nav-pills {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.hb-nav-pill {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.hb-nav-pill:hover {
+  border-color: var(--brand-2);
+  color: var(--brand);
+  transform: translateY(-1px);
+}
+.hb-nav-pill.done {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok);
+}
+.hb-lesson-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.hb-lesson-card.is-read {
+  border-color: var(--ok-border);
+}
+.hb-lesson-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.hb-lesson-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.hb-num-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.hb-meta-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-tint);
+  color: var(--brand);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.hb-lesson-title {
+  margin: 0 0 6px;
+  font-size: 19px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.hb-lesson-summary {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--ink-2);
+  line-height: 1.65;
+}
+.hb-analogy-box {
+  background: linear-gradient(135deg, rgba(27, 122, 140, 0.08), rgba(20, 184, 166, 0.05));
+  border-left: 4px solid var(--brand-2);
+  border-radius: 10px;
+  padding: 13px 15px;
+  margin-bottom: 16px;
+}
+.hb-analogy-title {
+  font-weight: 800;
+  color: var(--brand);
+  font-size: 13.5px;
+  margin-bottom: 4px;
+}
+.hb-analogy-text {
+  font-size: 13.8px;
+  color: var(--ink-2);
+  line-height: 1.7;
+  margin: 0;
+}
+.hb-section {
+  margin-bottom: 16px;
+}
+.hb-section h4 {
+  margin: 0 0 8px;
+  font-size: 15.5px;
+  color: var(--ink);
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--border);
+}
+.hb-bullets {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  line-height: 1.78;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.hb-bullets li {
+  margin-bottom: 7px;
+}
+.hb-bullets code {
+  background: var(--surface-tint);
+  color: var(--brand);
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.hb-pitfall-box {
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  border-radius: 12px;
+  padding: 13px 15px;
+  margin-top: 14px;
+}
+.hb-pitfall-title {
+  font-weight: 800;
+  color: var(--amber);
+  font-size: 13.5px;
+  margin-bottom: 6px;
+}
+.hb-pitfall-box ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  line-height: 1.68;
+}
+.hb-pitfall-box li {
+  margin-bottom: 5px;
+}
+.hb-lesson-foot {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hb-beginner-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, var(--surface-tint) 0%, var(--surface) 100%);
+  border: 1.5px solid var(--brand-2);
+  border-radius: var(--radius-lg);
+  padding: 14px 18px;
+  margin: 14px 0 18px;
+  box-shadow: var(--shadow-sm);
+}
+@media (max-width: 780px) {
+  .hb-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .hb-lesson-card { padding: 16px 15px; }
+}
+@media print {
+  .topbar, .subtabs, #studyTutorMount, .hb-actions, .hb-nav-pills, .hb-lesson-foot, .resume-dock, .modal-backdrop {
+    display: none !important;
+  }
+  body { background: #fff !important; color: #000 !important; }
+  .hb-lesson-card { break-inside: avoid; box-shadow: none !important; border: 1px solid #bbb !important; }
+}
+

@@ -85,6 +85,7 @@
 
   const DB = hydrateData();
   const STUDY = SERVICES ? SERVICES.questions.getStudyGuide() : window.__IPAS_STUDY__;
+  const HANDBOOK = window.__IPAS_HANDBOOK__ || null;
   const GEN = (SERVICES && SERVICES.questions && SERVICES.questions.getGenerator && SERVICES.questions.getGenerator()) || window.__IPAS_GENERATOR__ || null;
 
   function registerDynamicQuestions(items) {
@@ -655,7 +656,7 @@
         switchView("study", { skipHistory: true, keepScroll: true });
         requestAnimationFrame(() => scrollToCard(`#${seg1}`));
       } else if (seg1 === "study") {
-        const validTabs = ["tables", "sprint", "flashcards", "ch1", "ch2", "ch3", "ch4"];
+        const validTabs = ["handbook", "tables", "sprint", "flashcards", "ch1", "ch2", "ch3", "ch4"];
         if (seg2 && validTabs.includes(seg2)) state.studyTab = seg2;
         if (state.studyTab !== "flashcards") clearBlitzTimer();
         switchView("study", { skipHistory: true });
@@ -1210,6 +1211,20 @@
         </div>
       </div>
 
+      <!-- 2.5 Zero-Foundation Beginner Handbook Spotlight -->
+      ${HANDBOOK ? `
+      <div class="hb-beginner-banner" aria-label="零基礎白話講義直達入口">
+        <div>
+          <div style="font-size:12px;font-weight:800;color:var(--brand-2);letter-spacing:0.03em;">🌱 0 基礎入門教材（原創白話 6 堂課 · 免環工背景）</div>
+          <div style="font-size:15.5px;font-weight:800;color:var(--ink);margin-top:2px;">第一次準備 iPAS 淨零碳規劃管理師？先看這份 0 基礎白話講義！</div>
+          <div style="font-size:13px;color:var(--ink-2);margin-top:2px;">用生活比喻串起考制策略、COP、CBAM、碳費、ISO 14068-1、14064-1 四大必考算式與 14067 產品碳足跡（支援一鍵下載 .md / 列印 PDF）。</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" data-action="open-study-tab" data-arg="handbook">🌱 打開 0 基礎白話講義 →</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="download-handbook-md">⬇ 下載講義 (.md)</button>
+        </div>
+      </div>` : ""}
+
       <!-- 3. Core Quick-Access Feature Cards (4-col Desktop / 2x2 Mobile) -->
       <section class="quick-hub-section" aria-label="核心學習工具直達入口">
         <div class="sec-head" style="margin-top:0;margin-bottom:10px;">
@@ -1426,11 +1441,68 @@
     `;
   }
 
+  function buildHandbookMarkdown() {
+    if (!HANDBOOK || !Array.isArray(HANDBOOK.lessons)) return "";
+    const htmlToMd = (str) => String(str || "")
+      .replace(/<br\s*\/?>/gi, "\n  ")
+      .replace(/<strong>([\s\S]*?)<\/strong>/gi, "**$1**")
+      .replace(/<code>([\s\S]*?)<\/code>/gi, "`$1`")
+      .replace(/<[^>]+>/g, "")
+      .trim();
+    const lines = [
+      `# ${HANDBOOK.title}`,
+      "",
+      `> ${HANDBOOK.subtitle}`,
+      ">",
+      `> ${HANDBOOK.disclaimer}`,
+      "",
+      "## 課程目錄",
+      ""
+    ];
+    HANDBOOK.lessons.forEach((l) => {
+      lines.push(`- **${l.num}｜${l.title}**（${l.subjectTag} · ${l.readTime}）`);
+    });
+    lines.push("", "---", "");
+    HANDBOOK.lessons.forEach((l) => {
+      lines.push(`## ${l.num}｜${l.title}`, "");
+      lines.push(`- **單元定位**：${l.badge}｜${l.subjectTag}（建議閱讀 ${l.readTime}）`);
+      lines.push(`- **核心導讀**：${l.summary}`, "");
+      if (l.analogy) {
+        lines.push(`> **${l.analogy.title}**`, ">", `> ${l.analogy.text}`, "");
+      }
+      (l.sections || []).forEach((sec) => {
+        lines.push(`### ${sec.heading}`, "");
+        if (sec.table && Array.isArray(sec.table.headers)) {
+          lines.push(`| ${sec.table.headers.map(htmlToMd).join(" | ")} |`);
+          lines.push(`| ${sec.table.headers.map(() => "---").join(" | ")} |`);
+          (sec.table.rows || []).forEach((row) => {
+            lines.push(`| ${row.map(htmlToMd).join(" | ")} |`);
+          });
+          lines.push("");
+        }
+        if (Array.isArray(sec.bullets)) {
+          sec.bullets.forEach((b) => lines.push(`- ${htmlToMd(b)}`));
+          lines.push("");
+        }
+      });
+      if (Array.isArray(l.pitfalls) && l.pitfalls.length) {
+        lines.push("### ⚠️ 新手最常踩的雷", "");
+        l.pitfalls.forEach((p) => lines.push(`- ${htmlToMd(p)}`));
+        lines.push("");
+      }
+      lines.push("---", "");
+    });
+    return lines.join("\n");
+  }
+
   function renderStudy() {
     $$("[data-study-tab]").forEach((b) => b.classList.toggle("active", b.dataset.studyTab === state.studyTab));
-    const totalSec = STUDY.chapters.reduce((a, c) => a + c.sections.length, 0);
-    const doneSec = Object.keys(prog.studiedSec).length;
-    $("#studyProgressNote").textContent = `系統化重點與必背比較表 · 已讀完 ${doneSec}/${totalSec} 個核心單元 · 閃卡已熟記 ${Object.keys(prog.fcDone).length}/${STUDY.preExam.flashcards.length} 張`;
+    const chapterSecIds = new Set(STUDY.chapters.flatMap((c) => c.sections.map((s) => s.id)));
+    const totalSec = chapterSecIds.size;
+    const doneSec = Object.keys(prog.studiedSec).filter((id) => chapterSecIds.has(id)).length;
+    const hbTotal = HANDBOOK && Array.isArray(HANDBOOK.lessons) ? HANDBOOK.lessons.length : 0;
+    const hbDone = hbTotal ? HANDBOOK.lessons.filter((l) => !!prog.studiedSec[l.id]).length : 0;
+    $("#studyProgressNote").textContent = `0 基礎講義已讀 ${hbDone}/${hbTotal} 堂 · 核心重點已讀 ${doneSec}/${totalSec} 單元 · 閃卡已熟記 ${Object.keys(prog.fcDone).length}/${STUDY.preExam.flashcards.length} 張`;
 
     const box = $("#studyContent");
     const pe = STUDY.preExam;
@@ -1439,7 +1511,97 @@
       studyTutorMount.innerHTML = renderStudyTutorBox(state.studyTab);
     }
 
-    if (state.studyTab === "tables") {
+    if (state.studyTab === "handbook") {
+      if (!HANDBOOK || !Array.isArray(HANDBOOK.lessons)) {
+        box.innerHTML = `<div class="tip-callout">0 基礎白話講義資料尚未載入，請重新整理頁面。</div>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="hb-hero">
+          <div class="hb-hero-top">
+            <div style="flex:1;min-width:260px;">
+              <span class="hb-kicker">ZERO-FOUNDATION HANDBOOK · 原創白話 6 堂課</span>
+              <h3>🌱 ${esc(HANDBOOK.title)}</h3>
+              <p class="hb-hero-sub">${esc(HANDBOOK.subtitle)}</p>
+            </div>
+            <div class="hb-actions">
+              <button type="button" class="btn btn-primary btn-sm" data-action="download-handbook-md">⬇ 下載完整講義 (.md)</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="print-handbook">🖨️ 列印／存成 PDF</button>
+            </div>
+          </div>
+          <div class="hb-stats-grid">
+            ${(HANDBOOK.quickStats || []).map((s) => `
+              <div class="hb-stat-item">
+                <div class="hb-stat-lbl">${esc(s.label)}</div>
+                <div class="hb-stat-val">${esc(s.value)}</div>
+              </div>
+            `).join("")}
+          </div>
+          <div class="hb-disclaimer">${esc(HANDBOOK.disclaimer)} · 目前進度：已讀完 <strong>${hbDone} / ${hbTotal}</strong> 堂</div>
+        </div>
+
+        <div class="hb-nav-pills" role="navigation" aria-label="白話講義快速跳轉">
+          ${HANDBOOK.lessons.map((l) => {
+            const read = !!prog.studiedSec[l.id];
+            return `<button type="button" class="hb-nav-pill ${read ? "done" : ""}" data-action="scroll-to-anchor" data-target="${l.id}">${read ? "✓ " : ""}${esc(l.num)}：${esc(l.title.slice(0, 12))}${l.title.length > 12 ? "…" : ""}</button>`;
+          }).join("")}
+        </div>
+
+        ${HANDBOOK.lessons.map((l) => {
+          const read = !!prog.studiedSec[l.id];
+          const pa = l.practiceAction;
+          let practiceBtnHtml = "";
+          if (pa) {
+            const extraAttr = pa.arg ? `data-arg="${esc(pa.arg)}"` : (pa.count ? `data-count="${pa.count}"` : "");
+            practiceBtnHtml = `<button type="button" class="btn btn-primary btn-sm" data-action="${esc(pa.action)}" ${extraAttr}>${esc(pa.label)} →</button>`;
+          }
+          return `
+            <article id="${esc(l.id)}" class="hb-lesson-card ${read ? "is-read" : ""}">
+              <div class="hb-lesson-head">
+                <div>
+                  <div class="hb-lesson-badges">
+                    <span class="hb-num-badge">${esc(l.num)}</span>
+                    <span class="hb-meta-badge">${esc(l.badge)}</span>
+                    <span class="hb-meta-badge">${esc(l.subjectTag)}</span>
+                    <span class="hb-meta-badge">⏱ ${esc(l.readTime)}</span>
+                  </div>
+                  <h3 class="hb-lesson-title">${esc(l.title)}</h3>
+                </div>
+                <button type="button" class="check-toggle ${read ? "done" : ""}" data-action="toggle-sec" data-sec="${esc(l.id)}">
+                  ${read ? "✓ 本堂已讀完" : "○ 標記本堂已讀"}
+                </button>
+              </div>
+              <p class="hb-lesson-summary">${esc(l.summary)}</p>
+              ${l.analogy ? `
+                <div class="hb-analogy-box">
+                  <div class="hb-analogy-title">${esc(l.analogy.title)}</div>
+                  <p class="hb-analogy-text">${esc(l.analogy.text)}</p>
+                </div>
+              ` : ""}
+              ${(l.sections || []).map((sec) => `
+                <div class="hb-section">
+                  <h4>${esc(sec.heading)}</h4>
+                  ${sec.table ? renderTableHtml(sec.table) : ""}
+                  ${Array.isArray(sec.bullets) ? `<ul class="hb-bullets">${sec.bullets.map((b) => `<li>${b}</li>`).join("")}</ul>` : ""}
+                </div>
+              `).join("")}
+              ${Array.isArray(l.pitfalls) && l.pitfalls.length ? `
+                <div class="hb-pitfall-box">
+                  <div class="hb-pitfall-title">⚠️ 新手最常踩的雷（考前務必避開）</div>
+                  <ul>${l.pitfalls.map((p) => `<li>${p}</li>`).join("")}</ul>
+                </div>
+              ` : ""}
+              <div class="hb-lesson-foot">
+                <button type="button" class="check-toggle ${read ? "done" : ""}" data-action="toggle-sec" data-sec="${esc(l.id)}">
+                  ${read ? "✓ 已完成本堂學習" : "○ 讀完了，標記本堂完成"}
+                </button>
+                ${practiceBtnHtml}
+              </div>
+            </article>
+          `;
+        }).join("")}
+      `;
+    } else if (state.studyTab === "tables") {
       const secCop = STUDY.chapters[0].sections.find((s) => s.id === "ch1-cop");
       const secTerms = STUDY.chapters[0].sections.find((s) => s.id === "ch1-terms");
       const secInit = STUDY.chapters[1].sections.find((s) => s.id === "ch2-initiatives");
@@ -2563,6 +2725,25 @@
         });
       }
     }
+    if (HANDBOOK && Array.isArray(HANDBOOK.lessons)) {
+      HANDBOOK.lessons.forEach((l) => {
+        const parts = [l.summary];
+        if (l.analogy && l.analogy.text) parts.push(l.analogy.text);
+        (l.sections || []).forEach((s) => {
+          if (Array.isArray(s.bullets)) s.bullets.forEach((b) => parts.push(stripHtmlTags(b)));
+        });
+        if (Array.isArray(l.pitfalls)) l.pitfalls.forEach((p) => parts.push(stripHtmlTags(p)));
+        const fullText = parts.join(" ").trim();
+        corpus.push({
+          id: "hb:" + l.id,
+          chapter: "",
+          title: `0基礎白話講義｜${l.num} ${l.title}`,
+          searchTitle: `${l.num} ${l.title} ${l.subjectTag} ${l.badge}`.toLowerCase(),
+          searchText: fullText.toLowerCase(),
+          text: fullText.length > 500 ? fullText.slice(0, 500) + "…" : fullText
+        });
+      });
+    }
     TUTOR_RAG_CORPUS = corpus;
     return corpus;
   }
@@ -2657,6 +2838,7 @@
   const BYOK_STORAGE_KEY = "ipas_byok_gemini_key";
   const BYOK_DEFAULT_MODEL = "gemini-3.1-flash-lite";
   const STUDY_TAB_LABELS = {
+    handbook: "🌱 0 基礎白話講義（6堂全攻略）",
     tables: "📊 必背比較表＋30 英文縮寫",
     sprint: "⚡ 考前衝刺（115趨勢・16陷阱・14口訣）",
     flashcards: "🃏 36 張翻轉閃卡與快問快答",
@@ -5577,6 +5759,29 @@
       if (prog.studiedSec[sec]) delete prog.studiedSec[sec]; else prog.studiedSec[sec] = true;
       saveProgress();
       renderStudy();
+    } else if (act === "download-handbook-md") {
+      const md = buildHandbookMarkdown();
+      if (md) {
+        const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "iPAS淨零碳規劃管理師_0基礎白話講義.md";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+          a.remove();
+        }, 250);
+        trackEvent("handbook_download_md");
+      }
+    } else if (act === "print-handbook") {
+      if (state.view !== "study" || state.studyTab !== "handbook") {
+        state.studyTab = "handbook";
+        switchView("study");
+      }
+      setTimeout(() => window.print(), 120);
+      trackEvent("handbook_print");
     } else if (act === "fc-flip") {
       state.fcFlipped = !state.fcFlipped;
       renderStudy();

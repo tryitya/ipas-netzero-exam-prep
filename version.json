@@ -1,8 +1,9 @@
 {
-  "version": "1.0.0",
-  "buildId": "f51e2958df",
+  "version": "1.1.0",
+  "buildId": "2b5b1cf7ef",
   "updatedAt": "2026-12-16",
   "notes": [
-    "iPAS 淨零碳規劃管理師初級首發：無限動態計算與分類工廠＋AI 變體命題＋雙科模擬考＋三份公版簡報必背重點"
+    "新增零基礎 6 堂白話講義（原創整理，支援下載 Markdown 與列印 PDF）",
+    "升級離線單檔 standalone.html（內嵌品牌圖示與完整講義資料）"
   ]
 }

@@ -16,6 +16,8 @@
    - `sim-L11-A` / `sim-L12-A`：100 題原創高仿真模擬卷
    - `sample-L11` / `sample-L12`：62 題官方參考樣題與三份公版教材精選（已套用 D04 官方勘誤）
    - `115-02-L11` / `115-02-L12`：100 題 115 年第 2 次官方公告真題（含圖表數據還原與逐題白話詳解）
+6. **🌱 零基礎 6 堂白話講義（原創整理・免環工背景）**
+   - 內建於「必背重點 → 🌱 0 基礎白話講義（6堂）」分頁（`data/handbook.js`），亦同步輸出純文字 Markdown 講義檔 [`docs/ipas-zero-foundation-handbook.md`](./docs/ipas-zero-foundation-handbook.md)，支援網頁一鍵下載 `.md` 與列印存成 PDF。
 
 ## 使用與部署方式
 
