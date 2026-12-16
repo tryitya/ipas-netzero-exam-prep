@@ -64,6 +64,10 @@ const buildHash = crypto
   .digest("hex")
   .slice(0, 10);
 
+if (/<meta\s+name="version"\s+content="[^"]*"\s*\/?>/.test(html)) {
+  html = html.replace(/<meta\s+name="version"\s+content="[^"]*"\s*\/?>/, `<meta name="version" content="${version}" />`);
+}
+html = html.replace(/(智能模擬出題與考前衝刺系統（)\d+\.\d+\.\d+(）)/g, `$1${version}$2`);
 if (/<meta\s+name="build-id"\s+content="[^"]*"\s*\/?>/.test(html)) {
   html = html.replace(/<meta\s+name="build-id"\s+content="[^"]*"\s*\/?>/, `<meta name="build-id" content="${buildHash}" />`);
 }

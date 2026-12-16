@@ -6,8 +6,8 @@
   <title>iPAS 淨零碳規劃管理師（初級）免費線上刷題｜智能模擬出題・動態計算工廠・公版簡報必背重點</title>
   <meta name="description" content="免費免註冊！專為經濟部 iPAS 淨零碳規劃管理師（初級）打造：L11 基礎概論＋L12 盤查規範雙科模擬考（自動判定平均≥70且單科≥60）、無限動態計算與分類出題引擎、AI 變體模擬命題、三份官方公版教材重點整理、36 張閃卡與 115 年官方真題參考。" />
   <meta name="keywords" content="iPAS淨零碳規劃管理師,iPAS初級考古題,淨零碳規劃管理師模擬考,淨零碳規劃管理基礎概論,淨零碳盤查規範與程序概要,ISO 14064-1,ISO 14067,ISO 14068-1,CBAM,碳足跡計算題" />
-  <meta name="version" content="1.0.0" />
-  <meta name="build-id" content="2b5b1cf7ef" />
+  <meta name="version" content="1.2.0" />
+  <meta name="build-id" content="811932ae66" />
   <meta name="theme-color" content="#0F4C5C" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-48x48.png" />
@@ -22,7 +22,7 @@
   <meta property="og:description" content="針對 iPAS 歷屆原題不重複特性，提供無限動態碳排計算＆分類出題引擎、AI 變體命題、L11/L12 雙科聯考模擬與三份官方公版教材必背重點。" />
   <meta property="og:image" content="./icons/icon-512.png" />
   <meta name="twitter:card" content="summary" />
-  <link rel="stylesheet" href="./styles.css?v=173fb427" />
+  <link rel="stylesheet" href="./styles.css?v=6710f682" />
   <script src="./config.js?v=10c886e2"></script>
   <script>
     (function () {
@@ -116,6 +116,7 @@
       </nav>
 
       <div class="topbar-actions">
+        <button class="icon-btn" data-action="toggle-calc" title="開啟／收合 iPAS 國考模擬計算機小工具"><span class="icon-btn-ico">🧮</span><span class="icon-btn-lbl"> 計算機</span></button>
         <button class="icon-btn" data-action="open-guide" title="查看網站使用教學與快捷鍵"><span class="icon-btn-ico">❓</span><span class="icon-btn-lbl"> 教學</span></button>
         <button id="themeToggle" class="icon-btn" data-action="toggle-theme" title="切換深色／淺色模式"><span class="icon-btn-ico">🌙</span><span class="icon-btn-lbl"> 深色模式</span></button>
       </div>
@@ -169,7 +170,7 @@
         </div>
       </div>
       <div class="subtabs">
-        <button class="pill-btn" data-study-tab="handbook">🌱 0 基礎白話講義（6堂）</button>
+        <button class="pill-btn" data-study-tab="handbook">🌱 0 基礎圖解課程（6堂）</button>
         <button class="pill-btn active" data-study-tab="tables">📊 必背比較表＋30 英文縮寫</button>
         <button class="pill-btn" data-study-tab="sprint">⚡ 考前衝刺（115趨勢・16陷阱・14口訣）</button>
         <button class="pill-btn" data-study-tab="flashcards">🃏 閃卡（36張）＆ 60秒快問快答</button>
@@ -432,7 +433,7 @@
 
   <footer id="legalNotice" class="site-aeo-footer">
     <div class="site-footer-top">
-      <div>iPAS 淨零碳規劃管理師（初級）智能模擬出題與考前衝刺系統（1.0.0）</div>
+      <div>iPAS 淨零碳規劃管理師（初級）智能模擬出題與考前衝刺系統（1.2.0）</div>
       <div class="site-footer-links">
         <a href="./exams/">📝 模擬題組與官方真題總覽</a>
         <a href="./guide/">📖 三份公版教材必背重點與簡章攻略</a>
@@ -545,12 +546,13 @@
   </div>
 
   <aside id="resumeQuizDock" class="resume-dock" style="display:none;" aria-label="繼續未完成的測驗"></aside>
+  <aside id="calcWidget" class="calc-widget" style="display:none;" aria-label="iPAS 國考模擬計算機小工具"></aside>
 
   <script src="./data/questions.js?v=a99c1edb"></script>
   <script src="./data/study_guide.js?v=97c7b3f4"></script>
-  <script src="./data/handbook.js?v=7702060a"></script>
+  <script src="./data/handbook.js?v=374313e6"></script>
   <script src="./services/questionGenerator.js?v=c62a8838"></script>
   <script src="./services/dataService.js?v=81b03f2d"></script>
-  <script src="./app.js?v=4b03183f"></script>
+  <script src="./app.js?v=90a1723e"></script>
 </body>
 </html>

@@ -236,7 +236,10 @@
     calMonth: null,       // 0-indexed (0..11)
     calSelectedDate: null, // 'YYYY-MM-DD'
     justDoneDate: null,    // triggers pop animation on newly completed cell
-    studyTab: "tables",  // 'tables' | 'sprint' | 'flashcards' | 'ch1'..'ch4'
+    studyTab: "tables",  // 'handbook' | 'tables' | 'sprint' | 'flashcards' | 'ch1'..'ch4'
+    hbQuizPicks: {},
+    flabTabs: { ghg: "elec", cfp: "alloc" },
+    calc: { open: false, expr: "", display: "0", justEvaluated: false, mem: 0, history: [] },
     yearFilter: "all",
     fcMode: "cards",     // 'cards' | 'blitz'
     fcIndex: 0,
@@ -1213,15 +1216,15 @@
 
       <!-- 2.5 Zero-Foundation Beginner Handbook Spotlight -->
       ${HANDBOOK ? `
-      <div class="hb-beginner-banner" aria-label="零基礎白話講義直達入口">
+      <div class="hb-beginner-banner" aria-label="零基礎互動圖解課程直達入口">
         <div>
-          <div style="font-size:12px;font-weight:800;color:var(--brand-2);letter-spacing:0.03em;">🌱 0 基礎入門教材（原創白話 6 堂課 · 免環工背景）</div>
-          <div style="font-size:15.5px;font-weight:800;color:var(--ink);margin-top:2px;">第一次準備 iPAS 淨零碳規劃管理師？先看這份 0 基礎白話講義！</div>
-          <div style="font-size:13px;color:var(--ink-2);margin-top:2px;">用生活比喻串起考制策略、COP、CBAM、碳費、ISO 14068-1、14064-1 四大必考算式與 14067 產品碳足跡（支援一鍵下載 .md / 列印 PDF）。</div>
+          <div style="font-size:12px;font-weight:800;color:var(--brand-2);letter-spacing:0.03em;">🌱 0 基礎互動圖解課程（6 堂架構圖表 ＋ 隨堂快檢 ＋ 線上碳排計算演練）</div>
+          <div style="font-size:15.5px;font-weight:800;color:var(--ink);margin-top:2px;">第一次準備 iPAS 淨零碳規劃管理師？先從 0 基礎圖解課程開始！</div>
+          <div style="font-size:13px;color:var(--ink-2);margin-top:2px;">用 6 幅原創架構圖與生活比喻串起考制策略、COP、鴨子曲線、CBAM、ISO 14068-1、14064-1 盤查邊界與 14067 產品碳足跡，內建互動碳排計算演練器。</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary btn-sm" data-action="open-study-tab" data-arg="handbook">🌱 打開 0 基礎白話講義 →</button>
-          <button type="button" class="btn btn-secondary btn-sm" data-action="download-handbook-md">⬇ 下載講義 (.md)</button>
+          <button type="button" class="btn btn-primary btn-sm" data-action="open-study-tab" data-arg="handbook">🌱 進入 0 基礎圖解課程 →</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="open-calc">🧮 開啟國考計算機</button>
         </div>
       </div>` : ""}
 
@@ -1441,58 +1444,420 @@
     `;
   }
 
-  function buildHandbookMarkdown() {
-    if (!HANDBOOK || !Array.isArray(HANDBOOK.lessons)) return "";
-    const htmlToMd = (str) => String(str || "")
-      .replace(/<br\s*\/?>/gi, "\n  ")
-      .replace(/<strong>([\s\S]*?)<\/strong>/gi, "**$1**")
-      .replace(/<code>([\s\S]*?)<\/code>/gi, "`$1`")
-      .replace(/<[^>]+>/g, "")
-      .trim();
-    const lines = [
-      `# ${HANDBOOK.title}`,
-      "",
-      `> ${HANDBOOK.subtitle}`,
-      ">",
-      `> ${HANDBOOK.disclaimer}`,
-      "",
-      "## 課程目錄",
-      ""
-    ];
-    HANDBOOK.lessons.forEach((l) => {
-      lines.push(`- **${l.num}｜${l.title}**（${l.subjectTag} · ${l.readTime}）`);
-    });
-    lines.push("", "---", "");
-    HANDBOOK.lessons.forEach((l) => {
-      lines.push(`## ${l.num}｜${l.title}`, "");
-      lines.push(`- **單元定位**：${l.badge}｜${l.subjectTag}（建議閱讀 ${l.readTime}）`);
-      lines.push(`- **核心導讀**：${l.summary}`, "");
-      if (l.analogy) {
-        lines.push(`> **${l.analogy.title}**`, ">", `> ${l.analogy.text}`, "");
+  // ==================== FLOATING EXAM CALCULATOR WIDGET ====================
+  function evalCalcExpr(raw) {
+    const expr = String(raw || "").replace(/×/g, "*").replace(/÷/g, "/").replace(/\s+/g, "");
+    if (!expr || !/^[0-9+\-*/().]+$/.test(expr)) return NaN;
+    let idx = 0;
+    function parseExpr() {
+      let val = parseTerm();
+      while (idx < expr.length && (expr[idx] === "+" || expr[idx] === "-")) {
+        const op = expr[idx++];
+        const r = parseTerm();
+        val = op === "+" ? val + r : val - r;
       }
-      (l.sections || []).forEach((sec) => {
-        lines.push(`### ${sec.heading}`, "");
-        if (sec.table && Array.isArray(sec.table.headers)) {
-          lines.push(`| ${sec.table.headers.map(htmlToMd).join(" | ")} |`);
-          lines.push(`| ${sec.table.headers.map(() => "---").join(" | ")} |`);
-          (sec.table.rows || []).forEach((row) => {
-            lines.push(`| ${row.map(htmlToMd).join(" | ")} |`);
-          });
-          lines.push("");
-        }
-        if (Array.isArray(sec.bullets)) {
-          sec.bullets.forEach((b) => lines.push(`- ${htmlToMd(b)}`));
-          lines.push("");
-        }
-      });
-      if (Array.isArray(l.pitfalls) && l.pitfalls.length) {
-        lines.push("### ⚠️ 新手最常踩的雷", "");
-        l.pitfalls.forEach((p) => lines.push(`- ${htmlToMd(p)}`));
-        lines.push("");
+      return val;
+    }
+    function parseTerm() {
+      let val = parseFactor();
+      while (idx < expr.length && (expr[idx] === "*" || expr[idx] === "/")) {
+        const op = expr[idx++];
+        const r = parseFactor();
+        val = op === "*" ? val * r : (r === 0 ? NaN : val / r);
       }
-      lines.push("---", "");
-    });
-    return lines.join("\n");
+      return val;
+    }
+    function parseFactor() {
+      if (expr[idx] === "+") { idx++; return parseFactor(); }
+      if (expr[idx] === "-") { idx++; return -parseFactor(); }
+      if (expr[idx] === "(") {
+        idx++;
+        const v = parseExpr();
+        if (expr[idx] === ")") idx++;
+        return v;
+      }
+      const start = idx;
+      while (idx < expr.length && ((expr[idx] >= "0" && expr[idx] <= "9") || expr[idx] === ".")) idx++;
+      if (idx === start) return NaN;
+      return Number(expr.slice(start, idx));
+    }
+    const res = parseExpr();
+    return idx === expr.length && Number.isFinite(res) ? res : NaN;
+  }
+
+  function formatCalcNum(n) {
+    if (!Number.isFinite(n)) return "錯誤";
+    const rounded = Math.round(n * 1e8) / 1e8;
+    return String(rounded);
+  }
+
+  function renderCalcWidget() {
+    const el = $("#calcWidget");
+    if (!el) return;
+    const c = state.calc;
+    if (!c.open) {
+      el.style.display = "none";
+      return;
+    }
+    el.style.display = "block";
+    if (c.posX !== undefined && c.posY !== undefined) {
+      el.style.left = c.posX + "px";
+      el.style.top = c.posY + "px";
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+    }
+    el.innerHTML = `
+      <div class="calc-widget-head" data-calc-drag="1" title="按住標題列可拖曳移動計算機位置">
+        <span class="calc-widget-title">⋮⋮ 🧮 iPAS 國考模擬計算機</span>
+        <button type="button" class="calc-close-btn" data-action="close-calc" aria-label="關閉計算機">✕</button>
+      </div>
+      <div class="calc-screen">
+        ${c.mem !== 0 ? `<span class="calc-mem-tag">M: ${esc(formatCalcNum(c.mem))}</span>` : ""}
+        <div class="calc-expr">${esc(c.expr || "可直接輸入四則運算或按下方碳排速算鍵")}</div>
+        <div class="calc-val">${esc(c.display)}</div>
+      </div>
+      <div class="calc-quick-strip">
+        <button type="button" class="calc-qbtn" data-action="calc-key" data-k="div1000" title="將公斤 (kg) 換算為公噸 (t)">÷1000 (kg→t)</button>
+        <button type="button" class="calc-qbtn" data-action="calc-key" data-k="mul1000" title="將公噸 (t) 換算為公斤 (kg)">×1000 (t→kg)</button>
+        <button type="button" class="calc-qbtn" data-action="calc-key" data-k="round3" title="依台灣環境部規範四捨五入至小數第 3 位">四捨五入 3 位</button>
+      </div>
+      <div class="calc-keys">
+        <button type="button" class="calc-key fn" data-action="calc-key" data-k="MC">MC</button>
+        <button type="button" class="calc-key fn" data-action="calc-key" data-k="MR">MR</button>
+        <button type="button" class="calc-key fn" data-action="calc-key" data-k="M+">M+</button>
+        <button type="button" class="calc-key clr" data-action="calc-key" data-k="C">AC</button>
+
+        <button type="button" class="calc-key fn" data-action="calc-key" data-k="(">(</button>
+        <button type="button" class="calc-key fn" data-action="calc-key" data-k=")">)</button>
+        <button type="button" class="calc-key fn" data-action="calc-key" data-k="BS">⌫</button>
+        <button type="button" class="calc-key op" data-action="calc-key" data-k="÷">÷</button>
+
+        <button type="button" class="calc-key" data-action="calc-key" data-k="7">7</button>
+        <button type="button" class="calc-key" data-action="calc-key" data-k="8">8</button>
+        <button type="button" class="calc-key" data-action="calc-key" data-k="9">9</button>
+        <button type="button" class="calc-key op" data-action="calc-key" data-k="×">×</button>
+
+        <button type="button" class="calc-key" data-action="calc-key" data-k="4">4</button>
+        <button type="button" class="calc-key" data-action="calc-key" data-k="5">5</button>
+        <button type="button" class="calc-key" data-action="calc-key" data-k="6">6</button>
+        <button type="button" class="calc-key op" data-action="calc-key" data-k="-">−</button>
+
+        <button type="button" class="calc-key" data-action="calc-key" data-k="1">1</button>
+        <button type="button" class="calc-key" data-action="calc-key" data-k="2">2</button>
+        <button type="button" class="calc-key" data-action="calc-key" data-k="3">3</button>
+        <button type="button" class="calc-key op" data-action="calc-key" data-k="+">+</button>
+
+        <button type="button" class="calc-key" data-action="calc-key" data-k="0">0</button>
+        <button type="button" class="calc-key" data-action="calc-key" data-k="00">00</button>
+        <button type="button" class="calc-key" data-action="calc-key" data-k=".">.</button>
+        <button type="button" class="calc-key eq" data-action="calc-key" data-k="=">=</button>
+      </div>
+      ${c.history.length ? `
+        <div class="calc-hist">
+          <div class="calc-hist-lbl">最近計算歷程（點選可帶入結果）</div>
+          ${c.history.slice(0, 3).map((h, i) => `
+            <button type="button" class="calc-hist-item" data-action="calc-use-hist" data-i="${i}">
+              <span>${esc(h.expr)}</span><strong>= ${esc(h.res)}</strong>
+            </button>
+          `).join("")}
+        </div>
+      ` : ""}
+    `;
+  }
+
+  function handleCalcKey(k) {
+    const c = state.calc;
+    const ops = ["+", "-", "×", "÷"];
+    if (k === "C") {
+      c.expr = "";
+      c.display = "0";
+      c.justEvaluated = false;
+    } else if (k === "BS") {
+      if (c.justEvaluated) {
+        c.expr = "";
+        c.display = "0";
+        c.justEvaluated = false;
+      } else {
+        c.expr = c.expr.slice(0, -1);
+        c.display = c.expr || "0";
+      }
+    } else if (k === "MC") {
+      c.mem = 0;
+    } else if (k === "MR") {
+      const mStr = formatCalcNum(c.mem);
+      if (c.justEvaluated) { c.expr = mStr; c.justEvaluated = false; }
+      else c.expr += mStr;
+      c.display = c.expr || "0";
+    } else if (k === "M+") {
+      const v = evalCalcExpr(c.expr || c.display);
+      if (Number.isFinite(v)) c.mem = Math.round((c.mem + v) * 1e8) / 1e8;
+    } else if (k === "div1000" || k === "mul1000" || k === "round3") {
+      const curVal = evalCalcExpr(c.expr || c.display);
+      if (!Number.isFinite(curVal)) {
+        c.display = "錯誤";
+      } else {
+        const nextVal = k === "div1000" ? curVal / 1000 : (k === "mul1000" ? curVal * 1000 : Math.round(curVal * 1000) / 1000);
+        const label = k === "div1000" ? `(${formatCalcNum(curVal)}) ÷ 1000` : (k === "mul1000" ? `(${formatCalcNum(curVal)}) × 1000` : `四捨五入3位(${formatCalcNum(curVal)})`);
+        const resStr = k === "round3" ? nextVal.toFixed(3) : formatCalcNum(nextVal);
+        c.history.unshift({ expr: label, res: resStr });
+        if (c.history.length > 5) c.history.pop();
+        c.expr = resStr;
+        c.display = resStr;
+        c.justEvaluated = true;
+      }
+    } else if (k === "=") {
+      const raw = c.expr || c.display;
+      const val = evalCalcExpr(raw);
+      const resStr = formatCalcNum(val);
+      if (Number.isFinite(val)) {
+        c.history.unshift({ expr: raw, res: resStr });
+        if (c.history.length > 5) c.history.pop();
+        c.expr = resStr;
+        c.display = resStr;
+        c.justEvaluated = true;
+      } else {
+        c.display = "錯誤";
+        c.justEvaluated = true;
+      }
+    } else if (ops.includes(k)) {
+      if (c.justEvaluated) c.justEvaluated = false;
+      if (!c.expr && c.display !== "0" && c.display !== "錯誤") c.expr = c.display;
+      if (!c.expr) {
+        if (k === "-") c.expr = "-";
+      } else if (ops.includes(c.expr.slice(-1))) {
+        c.expr = c.expr.slice(0, -1) + k;
+      } else {
+        c.expr += k;
+      }
+      c.display = c.expr || "0";
+    } else {
+      if (c.justEvaluated) {
+        c.expr = "";
+        c.justEvaluated = false;
+      }
+      if (c.expr === "0" && k !== ".") c.expr = "";
+      c.expr += k;
+      c.display = c.expr || "0";
+    }
+    renderCalcWidget();
+  }
+
+  // ==================== INLINE CARBON FORMULA LABS (HB-4 & HB-5) ====================
+  function renderFormulaLab(labId) {
+    const activeTab = (state.flabTabs && state.flabTabs[labId]) || (labId === "ghg" ? "elec" : "alloc");
+    if (labId === "ghg") {
+      const tabs = [
+        { id: "elec", label: "⚡ 電力＋T-REC" },
+        { id: "ref", label: "❄️ 冷媒×GWP" },
+        { id: "travel", label: "🚆 複合出差" },
+        { id: "c2h2", label: "🔥 乙炔質量平衡" }
+      ];
+      let fieldsHtml = "";
+      if (activeTab === "elec") {
+        fieldsHtml = `
+          <div class="flab-grid">
+            <div class="flab-field"><label>全年總用電（度 kWh）</label><input type="number" data-flab="ghg" data-field="kwh" value="500000" min="0" step="1000" /></div>
+            <div class="flab-field"><label>購入 T-REC 張數（1張=1000度）</label><input type="number" data-flab="ghg" data-field="trec" value="80" min="0" step="1" /></div>
+            <div class="flab-field"><label>電力排碳係數（kg CO2e/度）</label><input type="number" data-flab="ghg" data-field="ef" value="0.495" min="0" step="0.001" /></div>
+          </div>`;
+      } else if (activeTab === "ref") {
+        fieldsHtml = `
+          <div class="flab-grid">
+            <div class="flab-field"><label>冷媒／逸散種類（常用 GWP）</label>
+              <select data-flab="ghg" data-field="gwp">
+                <option value="2088" selected>R-410A（GWP = 2,088）</option>
+                <option value="1430">R-134a（GWP = 1,430）</option>
+                <option value="675">R-32（GWP = 675）</option>
+                <option value="23500">SF6 六氟化硫（GWP = 23,500）</option>
+                <option value="28">CH4 甲烷 AR5（GWP = 28）</option>
+              </select>
+            </div>
+            <div class="flab-field"><label>年度逸散／填充量（kg）</label><input type="number" data-flab="ghg" data-field="kg" value="15" min="0" step="0.5" /></div>
+          </div>`;
+      } else if (activeTab === "travel") {
+        fieldsHtml = `
+          <div class="flab-grid">
+            <div class="flab-field"><label>出差人數（人）</label><input type="number" data-flab="ghg" data-field="ppl" value="2" min="1" step="1" /></div>
+            <div class="flab-field"><label>高鐵來回總里程（km）</label><input type="number" data-flab="ghg" data-field="hsrKm" value="600" min="0" step="10" /></div>
+            <div class="flab-field"><label>高鐵係數（kg/人公里）</label><input type="number" data-flab="ghg" data-field="hsrEf" value="0.032" min="0" step="0.001" /></div>
+            <div class="flab-field"><label>共乘計程車總里程（km）</label><input type="number" data-flab="ghg" data-field="taxiKm" value="20" min="0" step="1" /></div>
+            <div class="flab-field"><label>計程車係數（kg/車公里）</label><input type="number" data-flab="ghg" data-field="taxiEf" value="0.21" min="0" step="0.01" /></div>
+          </div>`;
+      } else {
+        fieldsHtml = `
+          <div class="flab-grid">
+            <div class="flab-field"><label>乙炔 C2H2 消耗量（kg）</label><input type="number" data-flab="ghg" data-field="c2h2Kg" value="130" min="0" step="1" /></div>
+          </div>`;
+      }
+      return `
+        <div class="formula-lab" data-lab-root="ghg" data-lab-tab="${esc(activeTab)}">
+          <div class="formula-lab-head">
+            <strong>🧪 第 4 堂互動演練｜ISO 14064-1 必考碳盤查公式計算器</strong>
+            <button type="button" class="btn btn-secondary btn-sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.35);" data-action="open-calc">🧮 開啟浮動國考計算機</button>
+          </div>
+          <div class="formula-lab-tabs">
+            ${tabs.map((t) => `<button type="button" class="flab-tab ${activeTab === t.id ? "active" : ""}" data-action="flab-tab" data-lab="ghg" data-tab="${t.id}">${t.label}</button>`).join("")}
+          </div>
+          <div class="formula-lab-body">
+            ${fieldsHtml}
+            <div class="flab-result" data-flab-out="ghg"></div>
+          </div>
+        </div>
+      `;
+    } else {
+      const tabs = [
+        { id: "alloc", label: "⚖️ 物理 vs 經濟分配" },
+        { id: "tkm", label: "🚚 貨運延噸公里 (tkm)" },
+        { id: "cbam", label: "🇪🇺 CBAM 外顯碳價折抵" }
+      ];
+      let fieldsHtml = "";
+      if (activeTab === "alloc") {
+        fieldsHtml = `
+          <div class="flab-grid">
+            <div class="flab-field"><label>共用製程總碳排（kg CO2e）</label><input type="number" data-flab="cfp" data-field="totalC" value="1000" min="0" step="50" /></div>
+            <div class="flab-field"><label>甲產品重量（kg）</label><input type="number" data-flab="cfp" data-field="wA" value="400" min="0" step="10" /></div>
+            <div class="flab-field"><label>乙產品重量（kg）</label><input type="number" data-flab="cfp" data-field="wB" value="600" min="0" step="10" /></div>
+            <div class="flab-field"><label>甲產品總售價（萬元）</label><input type="number" data-flab="cfp" data-field="vA" value="80" min="0" step="5" /></div>
+            <div class="flab-field"><label>乙產品總售價（萬元）</label><input type="number" data-flab="cfp" data-field="vB" value="20" min="0" step="5" /></div>
+          </div>`;
+      } else if (activeTab === "tkm") {
+        fieldsHtml = `
+          <div class="flab-grid">
+            <div class="flab-field"><label>貨物重量（kg，系統自動換公噸）</label><input type="number" data-flab="cfp" data-field="cargoKg" value="500" min="0" step="50" /></div>
+            <div class="flab-field"><label>運輸距離（km）</label><input type="number" data-flab="cfp" data-field="distKm" value="80" min="0" step="5" /></div>
+            <div class="flab-field"><label>貨車排碳係數（kg CO2e/tkm）</label><input type="number" data-flab="cfp" data-field="tkmEf" value="0.131" min="0" step="0.001" /></div>
+          </div>`;
+      } else {
+        fieldsHtml = `
+          <div class="flab-grid">
+            <div class="flab-field"><label>出口歐盟重量（公噸）</label><input type="number" data-flab="cfp" data-field="tons" value="100" min="0" step="10" /></div>
+            <div class="flab-field"><label>每噸隱含排放（tCO2e/噸）</label><input type="number" data-flab="cfp" data-field="see" value="1.8" min="0" step="0.1" /></div>
+            <div class="flab-field"><label>EU ETS 碳價（€/tCO2e）</label><input type="number" data-flab="cfp" data-field="euPrice" value="80" min="0" step="1" /></div>
+            <div class="flab-field"><label>生產國已繳外顯碳價（€/t）</label><input type="number" data-flab="cfp" data-field="localPrice" value="10" min="0" step="1" /></div>
+          </div>`;
+      }
+      return `
+        <div class="formula-lab" data-lab-root="cfp" data-lab-tab="${esc(activeTab)}">
+          <div class="formula-lab-head">
+            <strong>🧪 第 5 堂互動演練｜ISO 14067 分配・延噸公里・CBAM 即時試算器</strong>
+            <button type="button" class="btn btn-secondary btn-sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.35);" data-action="open-calc">🧮 開啟浮動國考計算機</button>
+          </div>
+          <div class="formula-lab-tabs">
+            ${tabs.map((t) => `<button type="button" class="flab-tab ${activeTab === t.id ? "active" : ""}" data-action="flab-tab" data-lab="cfp" data-tab="${t.id}">${t.label}</button>`).join("")}
+          </div>
+          <div class="formula-lab-body">
+            ${fieldsHtml}
+            <div class="flab-result" data-flab-out="cfp"></div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  function updateFormulaLabDom(labId) {
+    const root = document.querySelector(`[data-lab-root="${labId}"]`);
+    if (!root) return;
+    const tab = root.dataset.labTab;
+    const out = root.querySelector(`[data-flab-out="${labId}"]`);
+    if (!out) return;
+    const val = (f) => {
+      const inp = root.querySelector(`[data-field="${f}"]`);
+      const n = Number(inp ? inp.value : 0);
+      return Number.isFinite(n) && n >= 0 ? n : 0;
+    };
+
+    if (labId === "ghg") {
+      if (tab === "elec") {
+        const kwh = val("kwh"), trec = val("trec"), ef = val("ef");
+        const greenKwh = trec * 1000;
+        const greyKwh = Math.max(0, kwh - greenKwh);
+        const locT = (kwh * ef) / 1000;
+        const mktT = (greyKwh * ef) / 1000;
+        out.innerHTML = `
+          <div class="flab-result-main">市場別電力排放 ＝ ${mktT.toFixed(3)} 公噸 CO2e</div>
+          <div class="flab-result-steps">
+            ① 綠電扣減：${trec.toLocaleString()} 張 × 1,000 度 ＝ <strong>${greenKwh.toLocaleString()} 度</strong>（係數為 0）<br/>
+            ② 剩餘灰電：${kwh.toLocaleString()} − ${greenKwh.toLocaleString()} ＝ <strong>${greyKwh.toLocaleString()} 度</strong><br/>
+            ③ 市場別算式：${greyKwh.toLocaleString()} × ${ef} ÷ 1,000 ＝ <strong>${mktT.toFixed(3)} tCO2e</strong>（對照地點別未扣 T-REC ＝ ${locT.toFixed(3)} tCO2e）
+          </div>`;
+      } else if (tab === "ref") {
+        const gwp = val("gwp"), kg = val("kg");
+        const rawKg = kg * gwp;
+        const tons = rawKg / 1000;
+        out.innerHTML = `
+          <div class="flab-result-main">類別 1 逸散排放 ＝ ${tons.toFixed(3)} 公噸 CO2e</div>
+          <div class="flab-result-steps">
+            算式：${kg} kg × GWP ${gwp.toLocaleString()} ＝ ${rawKg.toLocaleString()} kg CO2e<br/>
+            切記單位換算：${rawKg.toLocaleString()} ÷ 1,000 ＝ <strong>${tons.toFixed(3)} 公噸 CO2e</strong>（四捨五入至小數第 3 位）
+          </div>`;
+      } else if (tab === "travel") {
+        const ppl = val("ppl"), hsrKm = val("hsrKm"), hsrEf = val("hsrEf"), taxiKm = val("taxiKm"), taxiEf = val("taxiEf");
+        const hsrKg = ppl * hsrKm * hsrEf;
+        const taxiKg = taxiKm * taxiEf;
+        const totT = (hsrKg + taxiKg) / 1000;
+        out.innerHTML = `
+          <div class="flab-result-main">類別 3 商務出差 ＝ ${totT.toFixed(3)} 公噸 CO2e（${(hsrKg + taxiKg).toFixed(2)} kg）</div>
+          <div class="flab-result-steps">
+            ① 高鐵（人公里須乘人數）：${ppl} 人 × ${hsrKm} km × ${hsrEf} ＝ <strong>${hsrKg.toFixed(2)} kg</strong><br/>
+            ② 計程車共乘（車公里只算 1 車）：${taxiKm} km × ${taxiEf} ＝ <strong>${taxiKg.toFixed(2)} kg</strong><br/>
+            ③ 合計換算：(${hsrKg.toFixed(2)} ＋ ${taxiKg.toFixed(2)}) ÷ 1,000 ＝ <strong>${totT.toFixed(3)} 公噸 CO2e</strong>
+          </div>`;
+      } else {
+        const c2h2Kg = val("c2h2Kg");
+        const co2Kg = c2h2Kg * (88 / 26);
+        const co2T = co2Kg / 1000;
+        out.innerHTML = `
+          <div class="flab-result-main">乙炔焊接排放 ＝ ${co2T.toFixed(3)} 公噸 CO2e（${co2Kg.toFixed(2)} kg）</div>
+          <div class="flab-result-steps">
+            化學當量：1 莫耳 C2H2（分子量 26）完全氧化產生 2 莫耳 CO2（2 × 44 ＝ 88）<br/>
+            算式：${c2h2Kg} kg × (88 ÷ 26) ÷ 1,000 ＝ <strong>${co2T.toFixed(3)} 公噸 CO2e</strong>
+          </div>`;
+      }
+    } else {
+      if (tab === "alloc") {
+        const totalC = val("totalC"), wA = val("wA"), wB = val("wB"), vA = val("vA"), vB = val("vB");
+        const wSum = wA + wB || 1, vSum = vA + vB || 1;
+        const pRatioA = (wA / wSum) * 100, eRatioA = (vA / vSum) * 100;
+        const pA = totalC * (wA / wSum), pB = totalC - pA;
+        const eA = totalC * (vA / vSum), eB = totalC - eA;
+        out.innerHTML = `
+          <div class="flab-result-main">甲產品分攤：物理法 ${pA.toFixed(1)} kg vs 經濟法 ${eA.toFixed(1)} kg</div>
+          <div class="flab-alloc-bars">
+            <div class="flab-bar-row">
+              <strong>物理重量分配</strong>：甲 ${pRatioA.toFixed(1)}%（${pA.toFixed(1)} kg，每公斤 ${wA ? (pA / wA).toFixed(2) : "—"} kg）｜乙 ${(100 - pRatioA).toFixed(1)}%（${pB.toFixed(1)} kg）
+              <div class="flab-bar-track"><div class="flab-bar-a" style="width:${pRatioA.toFixed(1)}%"></div><div class="flab-bar-b" style="width:${(100 - pRatioA).toFixed(1)}%"></div></div>
+            </div>
+            <div class="flab-bar-row">
+              <strong>經濟價值分配</strong>：甲 ${eRatioA.toFixed(1)}%（${eA.toFixed(1)} kg，每公斤 ${wA ? (eA / wA).toFixed(2) : "—"} kg）｜乙 ${(100 - eRatioA).toFixed(1)}%（${eB.toFixed(1)} kg）
+              <div class="flab-bar-track"><div class="flab-bar-a" style="width:${eRatioA.toFixed(1)}%"></div><div class="flab-bar-b" style="width:${(100 - eRatioA).toFixed(1)}%"></div></div>
+            </div>
+          </div>`;
+      } else if (tab === "tkm") {
+        const cargoKg = val("cargoKg"), distKm = val("distKm"), ef = val("tkmEf");
+        const tons = cargoKg / 1000;
+        const tkm = tons * distKm;
+        const cfpKg = tkm * ef;
+        out.innerHTML = `
+          <div class="flab-result-main">貨運碳足跡 ＝ ${cfpKg.toFixed(3)} kg CO2e（${tkm.toFixed(2)} 延噸公里）</div>
+          <div class="flab-result-steps">
+            ① 重量先換公噸：${cargoKg} kg ÷ 1,000 ＝ <strong>${tons.toFixed(3)} 公噸</strong><br/>
+            ② 計算延噸公里：${tons.toFixed(3)} 噸 × ${distKm} km ＝ <strong>${tkm.toFixed(2)} tkm</strong><br/>
+            ③ 乘上運輸係數：${tkm.toFixed(2)} × ${ef} ＝ <strong>${cfpKg.toFixed(3)} kg CO2e</strong>
+          </div>`;
+      } else {
+        const tons = val("tons"), see = val("see"), euPrice = val("euPrice"), localPrice = val("localPrice");
+        const emb = tons * see;
+        const netPrice = Math.max(0, euPrice - localPrice);
+        const totalEur = emb * netPrice;
+        out.innerHTML = `
+          <div class="flab-result-main">應繳 CBAM 淨額 ＝ € ${totalEur.toLocaleString(undefined, { maximumFractionDigits: 1 })} 歐元</div>
+          <div class="flab-result-steps">
+            ① 總隱含碳排：${tons} 噸 × ${see} ＝ <strong>${emb.toFixed(2)} tCO2e</strong>（對應 ${emb.toFixed(2)} 張 CBAM 憑證）<br/>
+            ② 折抵外顯碳價：€${euPrice} − €${localPrice} ＝ <strong>€${netPrice}/tCO2e</strong>（僅已繳納之外顯碳價可折抵）<br/>
+            ③ 淨繳納金額：${emb.toFixed(2)} × €${netPrice} ＝ <strong>€ ${totalEur.toLocaleString(undefined, { maximumFractionDigits: 1 })}</strong>
+          </div>`;
+      }
+    }
   }
 
   function renderStudy() {
@@ -1502,7 +1867,7 @@
     const doneSec = Object.keys(prog.studiedSec).filter((id) => chapterSecIds.has(id)).length;
     const hbTotal = HANDBOOK && Array.isArray(HANDBOOK.lessons) ? HANDBOOK.lessons.length : 0;
     const hbDone = hbTotal ? HANDBOOK.lessons.filter((l) => !!prog.studiedSec[l.id]).length : 0;
-    $("#studyProgressNote").textContent = `0 基礎講義已讀 ${hbDone}/${hbTotal} 堂 · 核心重點已讀 ${doneSec}/${totalSec} 單元 · 閃卡已熟記 ${Object.keys(prog.fcDone).length}/${STUDY.preExam.flashcards.length} 張`;
+    $("#studyProgressNote").textContent = `0 基礎課程已讀 ${hbDone}/${hbTotal} 堂 · 核心重點已讀 ${doneSec}/${totalSec} 單元 · 閃卡已熟記 ${Object.keys(prog.fcDone).length}/${STUDY.preExam.flashcards.length} 張`;
 
     const box = $("#studyContent");
     const pe = STUDY.preExam;
@@ -1513,20 +1878,20 @@
 
     if (state.studyTab === "handbook") {
       if (!HANDBOOK || !Array.isArray(HANDBOOK.lessons)) {
-        box.innerHTML = `<div class="tip-callout">0 基礎白話講義資料尚未載入，請重新整理頁面。</div>`;
+        box.innerHTML = `<div class="tip-callout">0 基礎圖解課程資料尚未載入，請重新整理頁面。</div>`;
         return;
       }
       box.innerHTML = `
         <div class="hb-hero">
           <div class="hb-hero-top">
             <div style="flex:1;min-width:260px;">
-              <span class="hb-kicker">ZERO-FOUNDATION HANDBOOK · 原創白話 6 堂課</span>
+              <span class="hb-kicker">INTERACTIVE VISUAL COURSE · 0 基礎圖解 6 堂課</span>
               <h3>🌱 ${esc(HANDBOOK.title)}</h3>
               <p class="hb-hero-sub">${esc(HANDBOOK.subtitle)}</p>
             </div>
             <div class="hb-actions">
-              <button type="button" class="btn btn-primary btn-sm" data-action="download-handbook-md">⬇ 下載完整講義 (.md)</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-action="print-handbook">🖨️ 列印／存成 PDF</button>
+              <button type="button" class="btn btn-primary btn-sm" data-action="open-calc">🧮 開啟國考模擬計算機</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="start-dynamic-calc" data-count="15">⚡ 直接刷 15 題動態計算</button>
             </div>
           </div>
           <div class="hb-stats-grid">
@@ -1540,7 +1905,7 @@
           <div class="hb-disclaimer">${esc(HANDBOOK.disclaimer)} · 目前進度：已讀完 <strong>${hbDone} / ${hbTotal}</strong> 堂</div>
         </div>
 
-        <div class="hb-nav-pills" role="navigation" aria-label="白話講義快速跳轉">
+        <div class="hb-nav-pills" role="navigation" aria-label="互動課程快速跳轉">
           ${HANDBOOK.lessons.map((l) => {
             const read = !!prog.studiedSec[l.id];
             return `<button type="button" class="hb-nav-pill ${read ? "done" : ""}" data-action="scroll-to-anchor" data-target="${l.id}">${read ? "✓ " : ""}${esc(l.num)}：${esc(l.title.slice(0, 12))}${l.title.length > 12 ? "…" : ""}</button>`;
@@ -1555,6 +1920,30 @@
             const extraAttr = pa.arg ? `data-arg="${esc(pa.arg)}"` : (pa.count ? `data-count="${pa.count}"` : "");
             practiceBtnHtml = `<button type="button" class="btn btn-primary btn-sm" data-action="${esc(pa.action)}" ${extraAttr}>${esc(pa.label)} →</button>`;
           }
+          const mq = l.miniQuiz;
+          const mqPick = state.hbQuizPicks[l.id];
+          const mqHtml = mq ? `
+            <div class="hb-mini-quiz">
+              <div class="hb-mq-title">🎯 本堂隨堂快檢（點選選項立即對答案）</div>
+              <div class="hb-mq-q">${esc(mq.q)}</div>
+              <div class="hb-mq-opts">
+                ${mq.opts.map((opt, oi) => {
+                  let cls = "";
+                  if (mqPick !== undefined) {
+                    if (oi === mq.ans) cls = "mq-ok";
+                    else if (oi === mqPick) cls = "mq-err";
+                  }
+                  return `<button type="button" class="hb-mq-opt ${cls}" data-action="hb-mq-pick" data-lid="${esc(l.id)}" data-i="${oi}">(${LETTERS[oi]}) ${esc(opt)}</button>`;
+                }).join("")}
+              </div>
+              ${mqPick !== undefined ? `
+                <div class="hb-mq-exp">
+                  <strong>${mqPick === mq.ans ? "✓ 答對了！" : `✗ 正解為 (${LETTERS[mq.ans]})`}</strong> ${esc(mq.exp)}
+                </div>
+              ` : ""}
+            </div>
+          ` : "";
+
           return `
             <article id="${esc(l.id)}" class="hb-lesson-card ${read ? "is-read" : ""}">
               <div class="hb-lesson-head">
@@ -1572,6 +1961,13 @@
                 </button>
               </div>
               <p class="hb-lesson-summary">${esc(l.summary)}</p>
+              ${l.diagramSvg ? `
+                <figure class="hb-diagram-card">
+                  <div class="hb-diagram-head">${esc(l.diagramTitle || "視覺架構圖")}</div>
+                  <div class="hb-diagram-svg">${l.diagramSvg}</div>
+                  ${l.diagramCaption ? `<figcaption class="hb-diagram-cap">${esc(l.diagramCaption)}</figcaption>` : ""}
+                </figure>
+              ` : ""}
               ${l.analogy ? `
                 <div class="hb-analogy-box">
                   <div class="hb-analogy-title">${esc(l.analogy.title)}</div>
@@ -1585,12 +1981,14 @@
                   ${Array.isArray(sec.bullets) ? `<ul class="hb-bullets">${sec.bullets.map((b) => `<li>${b}</li>`).join("")}</ul>` : ""}
                 </div>
               `).join("")}
+              ${l.formulaLab ? renderFormulaLab(l.formulaLab) : ""}
               ${Array.isArray(l.pitfalls) && l.pitfalls.length ? `
                 <div class="hb-pitfall-box">
                   <div class="hb-pitfall-title">⚠️ 新手最常踩的雷（考前務必避開）</div>
                   <ul>${l.pitfalls.map((p) => `<li>${p}</li>`).join("")}</ul>
                 </div>
               ` : ""}
+              ${mqHtml}
               <div class="hb-lesson-foot">
                 <button type="button" class="check-toggle ${read ? "done" : ""}" data-action="toggle-sec" data-sec="${esc(l.id)}">
                   ${read ? "✓ 已完成本堂學習" : "○ 讀完了，標記本堂完成"}
@@ -1601,6 +1999,8 @@
           `;
         }).join("")}
       `;
+      updateFormulaLabDom("ghg");
+      updateFormulaLabDom("cfp");
     } else if (state.studyTab === "tables") {
       const secCop = STUDY.chapters[0].sections.find((s) => s.id === "ch1-cop");
       const secTerms = STUDY.chapters[0].sections.find((s) => s.id === "ch1-terms");
@@ -3822,6 +4222,7 @@
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           ${qz.mode === "practice" && qz.allowSkipMastered ? `<button class="btn ${prog.skipMastered ? "btn-primary" : "btn-ghost"} btn-sm" data-action="toggle-skip-mastered" title="開啟後自動略過您已在其他練習答對過的題目，專攻新題與錯題">${esc(skipBtnLabel)}</button>` : ""}
           ${qz.mode === "practice" ? `<button class="btn btn-ghost btn-sm" data-action="restart-quiz" title="清空本回練習畫面從第 1 題重練（不影響全站總刷題數與錯題本）">🔄 從頭重練</button>` : ""}
+          <button class="btn ${cur && isCalcQuestion(cur) ? "btn-amber" : "btn-ghost"} btn-sm" data-action="toggle-calc" title="開啟或關閉 iPAS 國考模擬計算機">🧮 國考計算機</button>
           <button class="btn btn-ghost btn-sm" data-action="open-study-tab" data-arg="tables">📊 查必背表</button>
           ${qz.mode === "mock" && !qz.submitted ? `
             <span id="quizTimer" class="quiz-timer ${qz.secondsLeft <= 600 ? "warn" : ""}">⏱ ${formatTime(qz.secondsLeft)}</span>
@@ -3906,6 +4307,12 @@
           </div>
           <button class="btn btn-ghost btn-sm" data-action="toggle-star" data-qid="${cur.id}">${isStarred ? "★ 已收藏" : "☆ 收藏"}</button>
         </div>
+        ${isCalcQuestion(cur) ? `
+          <div class="calc-hint-bar">
+            <span>🧮 <strong>計算題小提醒：</strong>考場可攜帶國考計算機，算完記得檢查單位（kg → 公噸 <code>÷ 1,000</code>）與四捨五入位數！</span>
+            <button type="button" class="btn btn-amber btn-sm" data-action="open-calc">開啟計算機小工具</button>
+          </div>
+        ` : ""}
         <div class="q-stem">${qz.idx + 1}. ${esc(cur.q)}</div>
         <div class="opt-list">${optsHtml}</div>
         ${expHtml}
@@ -5759,29 +6166,50 @@
       if (prog.studiedSec[sec]) delete prog.studiedSec[sec]; else prog.studiedSec[sec] = true;
       saveProgress();
       renderStudy();
-    } else if (act === "download-handbook-md") {
-      const md = buildHandbookMarkdown();
-      if (md) {
-        const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "iPAS淨零碳規劃管理師_0基礎白話講義.md";
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          URL.revokeObjectURL(url);
-          a.remove();
-        }, 250);
-        trackEvent("handbook_download_md");
+    } else if (act === "hb-mq-pick") {
+      const lid = actEl.dataset.lid;
+      const idx = Number(actEl.dataset.i);
+      if (lid && Number.isFinite(idx)) {
+        state.hbQuizPicks[lid] = idx;
+        renderStudy();
       }
-    } else if (act === "print-handbook") {
-      if (state.view !== "study" || state.studyTab !== "handbook") {
-        state.studyTab = "handbook";
-        switchView("study");
+    } else if (act === "flab-tab") {
+      const lab = actEl.dataset.lab;
+      const tab = actEl.dataset.tab;
+      if (lab && tab) {
+        state.flabTabs[lab] = tab;
+        const card = document.querySelector(`[data-lab-root="${lab}"]`);
+        if (card) {
+          card.outerHTML = renderFormulaLab(lab);
+          updateFormulaLabDom(lab);
+        } else {
+          renderStudy();
+        }
       }
-      setTimeout(() => window.print(), 120);
-      trackEvent("handbook_print");
+    } else if (act === "toggle-calc") {
+      state.calc.open = !state.calc.open;
+      renderCalcWidget();
+    } else if (act === "open-calc") {
+      state.calc.open = true;
+      renderCalcWidget();
+    } else if (act === "close-calc") {
+      state.calc.open = false;
+      renderCalcWidget();
+    } else if (act === "calc-key") {
+      handleCalcKey(actEl.dataset.k || "");
+    } else if (act === "calc-use-hist") {
+      const hi = Number(actEl.dataset.i);
+      const item = state.calc.history[hi];
+      if (item && item.res) {
+        if (state.calc.justEvaluated || !state.calc.expr) {
+          state.calc.expr = item.res;
+          state.calc.justEvaluated = false;
+        } else {
+          state.calc.expr += item.res;
+        }
+        state.calc.display = state.calc.expr;
+        renderCalcWidget();
+      }
     } else if (act === "fc-flip") {
       state.fcFlipped = !state.fcFlipped;
       renderStudy();
@@ -6129,6 +6557,10 @@
 
   document.addEventListener("input", (e) => {
     if (!e.target) return;
+    if (e.target.dataset && e.target.dataset.flab) {
+      updateFormulaLabDom(e.target.dataset.flab);
+      return;
+    }
     if (e.target.id === "plazaNickInput" || e.target.id === "plazaScoreInput") {
       const nick = ($("#plazaNickInput") && $("#plazaNickInput").value.trim()) || "永續小達人";
       const score = ($("#plazaScoreInput") && $("#plazaScoreInput").value.trim()) || "85";
@@ -6147,7 +6579,43 @@
     }
   });
 
-  // Keyboard shortcuts during Quiz & Modal
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.dataset && e.target.dataset.flab) {
+      updateFormulaLabDom(e.target.dataset.flab);
+    }
+  });
+
+  // Draggable floating calculator widget
+  (function initCalcDrag() {
+    let dragging = false, offX = 0, offY = 0;
+    document.addEventListener("pointerdown", (e) => {
+      const hdr = e.target && e.target.closest && e.target.closest('[data-calc-drag="1"]');
+      if (!hdr || (e.target.closest && e.target.closest("button"))) return;
+      const box = $("#calcWidget");
+      if (!box) return;
+      const r = box.getBoundingClientRect();
+      dragging = true;
+      offX = e.clientX - r.left;
+      offY = e.clientY - r.top;
+      e.preventDefault();
+    });
+    document.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const box = $("#calcWidget");
+      if (!box) return;
+      const nx = Math.max(8, Math.min(window.innerWidth - box.offsetWidth - 8, e.clientX - offX));
+      const ny = Math.max(8, Math.min(window.innerHeight - 60, e.clientY - offY));
+      state.calc.posX = nx;
+      state.calc.posY = ny;
+      box.style.left = nx + "px";
+      box.style.top = ny + "px";
+      box.style.right = "auto";
+      box.style.bottom = "auto";
+    });
+    document.addEventListener("pointerup", () => { dragging = false; });
+  })();
+
+  // Keyboard shortcuts during Quiz, Calculator & Modal
   document.addEventListener("keydown", (e) => {
     if (e.target && e.target.id === "tutorCustomInput") {
       if (e.key === "Enter" && !e.isComposing) {
@@ -6182,6 +6650,19 @@
     if (gm && gm.classList.contains("open")) {
       if (e.key === "Escape") gm.classList.remove("open");
       return;
+    }
+    if (state.calc.open && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+      if (e.key === "Escape") {
+        state.calc.open = false;
+        renderCalcWidget();
+        return;
+      }
+      if (/^[0-9.()]$/.test(e.key)) { e.preventDefault(); handleCalcKey(e.key); return; }
+      if (e.key === "+" || e.key === "-") { e.preventDefault(); handleCalcKey(e.key); return; }
+      if (e.key === "*") { e.preventDefault(); handleCalcKey("×"); return; }
+      if (e.key === "/") { e.preventDefault(); handleCalcKey("÷"); return; }
+      if (e.key === "Enter" || e.key === "=") { e.preventDefault(); handleCalcKey("="); return; }
+      if (e.key === "Backspace") { e.preventDefault(); handleCalcKey("BS"); return; }
     }
     if (state.view !== "practice" || !state.quiz) return;
     if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
