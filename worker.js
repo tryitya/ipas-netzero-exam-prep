@@ -50,15 +50,29 @@ function resetRateIfNewDay() {
   }
 }
 
-function resolveApiKey(env) {
+async function resolveApiKey(env) {
   if (!env || typeof env !== "object") return "";
-  return String(
-    env.ipas_netzero_jr ||
-    env.IPAS_NETZERO_JR ||
-    env.GEMINI_API_KEY ||
-    env.gemini_api_key ||
-    ""
-  ).trim();
+  const candidates = [
+    env.ipas_netzero_jr,
+    env.IPAS_NETZERO_JR,
+    env["ipas-netzero-jr"],
+    env["IPAS-NETZERO-JR"],
+    env.GEMINI_API_KEY,
+    env.gemini_api_key
+  ];
+  for (const val of candidates) {
+    if (!val) continue;
+    if (typeof val === "string") {
+      const s = val.trim();
+      if (s) return s;
+    } else if (typeof val === "object" && typeof val.get === "function") {
+      try {
+        const s = String((await val.get()) || "").trim();
+        if (s) return s;
+      } catch (_e) {}
+    }
+  }
+  return "";
 }
 
 function isAllowedHostUrl(rawUrl, reqUrl, env) {
@@ -239,7 +253,7 @@ async function handleGeneratePost(request, env) {
   if (String(request.headers.get("X-IPAS-Client") || "").trim() !== CLIENT_HEADER_VALUE) {
     return jsonResp({ ok: false, code: "FORBIDDEN_CLIENT", error: "請透過本站網頁介面使用 AI 模擬命題。" }, 403);
   }
-  const apiKey = resolveApiKey(env);
+  const apiKey = await resolveApiKey(env);
   const model = String((env && env.GEMINI_MODEL) || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
   const dailyIpLimit = Math.max(1, Number(env && env.TUTOR_DAILY_IP_LIMIT) || 15);
   const siteDailyLimit = Math.max(10, Number(env && env.TUTOR_DAILY_SITE_LIMIT) || 300);
@@ -333,7 +347,7 @@ async function handleTutorPost(request, env, ctx) {
     return jsonResp({ ok: false, code: "FORBIDDEN_CLIENT", error: "請透過本站網頁介面使用 AI 助教。" }, 403);
   }
 
-  const apiKey = resolveApiKey(env);
+  const apiKey = await resolveApiKey(env);
   const model = String((env && env.GEMINI_MODEL) || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
   const dailyIpLimit = Math.max(1, Number(env && env.TUTOR_DAILY_IP_LIMIT) || 15);
   const siteDailyLimit = Math.max(10, Number(env && env.TUTOR_DAILY_SITE_LIMIT) || 300);
@@ -494,9 +508,10 @@ export default {
 
     if (url.pathname === "/api/tutor/health") {
       if (request.method !== "GET") return jsonResp({ ok: false, error: "Method Not Allowed" }, 405);
+      const hasKey = Boolean(await resolveApiKey(env));
       return jsonResp({
         ok: true,
-        enabled: Boolean(resolveApiKey(env)),
+        enabled: hasKey,
         model: String((env && env.GEMINI_MODEL) || DEFAULT_MODEL).trim() || DEFAULT_MODEL,
         dailyIpLimit: Math.max(1, Number(env && env.TUTOR_DAILY_IP_LIMIT) || 15),
         siteDailyLimit: Math.max(10, Number(env && env.TUTOR_DAILY_SITE_LIMIT) || 300)
