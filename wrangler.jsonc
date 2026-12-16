@@ -1,0 +1,10 @@
+{
+  // Cloudflare Workers Static Assets + AI Tutor & Dynamic Variant Generator Proxy configuration
+  "name": "ipas-netzero-exam",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  }
+}

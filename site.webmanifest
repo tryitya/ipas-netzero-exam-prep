@@ -1,0 +1,21 @@
+{
+  "name": "iPAS 淨零碳規劃管理師（初級）智能模擬出題與考前衝刺系統",
+  "short_name": "iPAS淨零備考",
+  "description": "免費免註冊！經濟部 iPAS 淨零碳規劃管理師（初級）L11/L12 雙科模擬考、無限動態計算與分類出題引擎、AI 變體模擬出題與三份公版簡報必背重點。",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f8",
+  "theme_color": "#0F4C5C",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

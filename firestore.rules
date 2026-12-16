@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /ipas_plaza_passers/{docId} {
+      allow read: if true;
+      allow create: if
+        request.resource.data.keys().hasAll([
+          'nickname', 'score', 'answeredCount', 'showMistakes', 'mistakeCount',
+          'examTag', 'note', 'avatar', 'submittedAt'
+        ])
+        && request.resource.data.nickname is string
+        && request.resource.data.nickname.size() >= 1
+        && request.resource.data.nickname.size() <= 16
+        && request.resource.data.score is number
+        && request.resource.data.score >= 70
+        && request.resource.data.score <= 100
+        && request.resource.data.answeredCount is int
+        && request.resource.data.answeredCount >= 0
+        && request.resource.data.answeredCount <= 50000
+        && request.resource.data.showMistakes is bool
+        && request.resource.data.mistakeCount is int
+        && request.resource.data.mistakeCount >= 0
+        && request.resource.data.mistakeCount <= 50000
+        && request.resource.data.examTag is string
+        && request.resource.data.examTag.size() <= 24
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 60;
+      allow update, delete: if false;
+    }
+  }
+}
